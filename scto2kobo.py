@@ -46,15 +46,52 @@ def require_env(name: str) -> str:
     return val
 
 
+def build_config(
+    scto_server: str,
+    scto_user: str,
+    scto_pass: str,
+    kobo_url: str,
+    kobo_kc_url: str,
+    kobo_token: str,
+    kobo_user: str,
+    kobo_pass: str,
+    scto_form_id: str | None = None,
+) -> dict:
+    """
+    Assemble the config dict every command function consumes, from explicit
+    values rather than the environment. Used by both `load_config` (env-driven
+    CLI) and the Streamlit app (form-driven UI), so the SCTO base URL and the
+    trailing-slash normalisation live in exactly one place.
+    """
+    return {
+        "SCTO_SERVER": scto_server,
+        "SCTO_USER": scto_user,
+        "SCTO_PASS": scto_pass,
+        "SCTO_BASE": f"https://{scto_server}.surveycto.com",
+        "KOBO_URL": kobo_url.rstrip("/"),
+        "KOBO_KC_URL": kobo_kc_url.rstrip("/"),
+        "KOBO_TOKEN": kobo_token,
+        "KOBO_USER": kobo_user,
+        "KOBO_PASS": kobo_pass,
+        # Legacy/optional: only needed as a default form id for the single-form
+        # `data` / `all` commands. `scan` / `migrate-all` discover form ids.
+        "SCTO_FORM_ID": scto_form_id,
+    }
+
+
 def load_config():
-    cfg = {name: require_env(name) for name in REQUIRED_VARS}
-    cfg["SCTO_BASE"] = f"https://{cfg['SCTO_SERVER']}.surveycto.com"
-    cfg["KOBO_URL"] = cfg["KOBO_URL"].rstrip("/")
-    cfg["KOBO_KC_URL"] = cfg["KOBO_KC_URL"].rstrip("/")
-    # Legacy/optional: only needed as a default form id for the single-form
-    # `data` / `all` commands. `scan` / `migrate-all` discover form ids instead.
-    cfg["SCTO_FORM_ID"] = os.environ.get("SCTO_FORM_ID")
-    return cfg
+    values = {name: require_env(name) for name in REQUIRED_VARS}
+    return build_config(
+        scto_server=values["SCTO_SERVER"],
+        scto_user=values["SCTO_USER"],
+        scto_pass=values["SCTO_PASS"],
+        kobo_url=values["KOBO_URL"],
+        kobo_kc_url=values["KOBO_KC_URL"],
+        kobo_token=values["KOBO_TOKEN"],
+        kobo_user=values["KOBO_USER"],
+        kobo_pass=values["KOBO_PASS"],
+        scto_form_id=os.environ.get("SCTO_FORM_ID"),
+    )
 
 
 OPENROSA_HEADERS = {"X-OpenRosa-Version": "1.0"}
