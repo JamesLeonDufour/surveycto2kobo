@@ -4,6 +4,56 @@ Migrate a SurveyCTO project (form + submissions + attachments) to KoboToolbox,
 preserving the raw submission XML — repeats, groups, attachments, and
 `instanceID`s all intact — instead of round-tripping through flattened JSON.
 
+There are two ways to use it:
+
+- **A web app** (`streamlit_app.py`) — a point-and-click screen where you type
+  your credentials, click *Scan*, tick the forms you want, and click
+  *Transfer*. **Start here if you're not comfortable with the command line.**
+- **A command-line tool** (`scto2kobo.py`) — the same functionality as
+  scriptable commands, better for automation/CI.
+
+## Quick start (web app — for beginners)
+
+You need [Python 3.10+](https://www.python.org/downloads/) installed. Then, in a
+terminal:
+
+```bash
+# 1. Download this project and go into its folder
+git clone https://github.com/JamesLeonDufour/surveycto2kobo.git
+cd surveycto2kobo
+
+# 2. (Recommended) create an isolated Python environment
+python -m venv .venv
+source .venv/bin/activate      # on Windows: .venv\Scripts\activate
+
+# 3. Install the requirements
+pip install -r requirements.txt
+
+# 4. Launch the app
+streamlit run streamlit_app.py
+```
+
+Your browser opens automatically at `http://localhost:8501`. Then:
+
+1. **Fill in the credentials** in the left sidebar:
+   - **SurveyCTO** — your *server name* (just the part before
+     `.surveycto.com`, e.g. `acme` if you log in at
+     `https://acme.surveycto.com`), plus your username (email) and password.
+   - **KoboToolbox** — the KPI URL (default `https://kf.kobotoolbox.org`, or
+     `https://eu.kobotoolbox.org` for the EU server), the matching OpenRosa
+     `kc` URL, your **API token** (KoboToolbox → *Account Settings* →
+     *Security*, or visit `<KPI URL>/token/?format=json`), and your Kobo
+     username and password.
+2. Click **🔍 Scan forms** to list every SurveyCTO form and see which are
+   already on Kobo.
+3. **Tick the forms** you want to move and click **🚀 Start transfer**.
+
+Nothing is saved to disk — the credentials you type live only in that browser
+session.
+
+> **Note:** the web app and the command-line tool share the same engine, so the
+> [Caveats](#caveats-to-verify-on-your-first-run) below apply to both.
+
 ## Architecture
 
 ```
@@ -76,7 +126,12 @@ KOBO_PASS=********
 If `python-dotenv` is installed (it's in requirements.txt), `.env` in the
 working directory is loaded automatically — no need to `export` manually.
 
-## Workflow
+## Command-line usage (advanced)
+
+Prefer the [web app](#quick-start-web-app--for-beginners) if you just want to
+click through a migration. The commands below do the same thing, driven by
+environment variables (from a `.env` file or your shell) instead of the sidebar
+form, which makes them scriptable for automation and CI.
 
 ### Migrate every form in the account
 
